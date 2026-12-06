@@ -1,0 +1,67 @@
+{
+  "name": "Child_Logger_Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "3c6cf987-a0d2-4376-9d7a-ba80a9aca6bb",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f7c70c75-e461-401b-b96b-21f781910a72",
+              "name": "processedStatus",
+              "value": "Verified by Child Workflow",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "00150862-be6d-407e-8c42-7be665135b8d",
+      "name": "Edit Fields"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "0e3d26f3-7387-4a2a-92d4-527a03ecc508",
+  "meta": {
+    "instanceId": "d616b48360b5719a7505c24eac9928e1975ad74a42c7e2fc4269b76e168acaa1"
+  },
+  "id": "GZ6pu4HQ6zFgYieX",
+  "tags": []
+}

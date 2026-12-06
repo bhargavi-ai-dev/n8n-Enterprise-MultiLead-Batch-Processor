@@ -1,0 +1,326 @@
+{
+  "name": "Enterprise_MultiLead_Batch_Processor",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "batch-leads",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "fd90da0f-f658-4228-8d58-a2879a5ee8c9",
+      "name": "Webhook",
+      "webhookId": "44a9fd42-0d69-4cef-9b6d-8ddfc1ecf292"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "body.leads",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "492e4aec-5426-4489-beb6-d347be2eaea5",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nreturn items.map(item => {\n  const lead = item.json;\n  \n  const isValidEmail = lead.email && lead.email.includes('@') && lead.email.includes('.');\n  \n  let tier = \"Standard\";\n  if (!isValidEmail) {\n    tier = \"Invalid\";\n  } else if (lead.budget >= 5000) {\n    tier = \"VIP\";\n  }\n\n  return {\n    json: {\n      clientName: lead.name,\n      email: lead.email,\n      company: lead.company,\n      budget: lead.budget,\n      isValidEmail: isValidEmail,\n      tier: tier,\n      processedAt: new Date().toISOString()\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "45f41906-c1c1-4879-9bcb-3c4f11e4c121",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tier }}",
+                    "rightValue": "VIP",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "ef46069b-bd97-43ff-ab4a-ebc9508a06d4"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "VIP"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "85a046c2-0ab0-47f2-b0da-f5d7cbd4c7e3",
+                    "leftValue": "={{ $json.tier }}",
+                    "rightValue": "Standard",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Standard"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "1ba7c1bf-54eb-4e21-8611-5615fe29b73a",
+                    "leftValue": "={{ $json.tier }}",
+                    "rightValue": "Invalid",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Invalid"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        624,
+        0
+      ],
+      "id": "7d101719-6820-405d-a49b-69389818c449",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "GZ6pu4HQ6zFgYieX",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/GZ6pu4HQ6zFgYieX",
+          "cachedResultName": "Child_Logger_Workflow"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        832,
+        -112
+      ],
+      "id": "b6097683-6d2a-4bc3-881f-98e7e1b72478",
+      "name": "Call 'Child_Logger_Workflow'"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "clientName"
+            },
+            {
+              "fieldToAggregate": "company"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        832,
+        0
+      ],
+      "id": "d7188ace-cbb4-42ae-a85f-bb0d0bb77b39",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e2cd0ec2-05ef-438f-b162-86e0e31bda10",
+              "name": "errorReason",
+              "value": "\"Invalid Email Format - Skipped\"",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        832,
+        112
+      ],
+      "id": "2da0b3f4-f453-42c1-9121-edbdd785f04b",
+      "name": "Edit Fields"
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "body": {
+            "batchId": "BATCH-2026-01",
+            "leads": [
+              {
+                "name": "Arjun Reddy",
+                "email": "arjun@fintech.in",
+                "company": "FinTech Hyd",
+                "budget": 5000
+              },
+              {
+                "name": "Meera Nair",
+                "email": "meera@gmail.com",
+                "company": "Freelance",
+                "budget": 400
+              },
+              {
+                "name": "Karthik Rao",
+                "email": "karthik@enterprise.com",
+                "company": "GlobalSoft",
+                "budget": 8500
+              },
+              {
+                "name": "Divya Sri",
+                "email": "divya@startup.io",
+                "company": "NextGen AI",
+                "budget": 1200
+              },
+              {
+                "name": "Rohan Verma",
+                "email": "invalid-email",
+                "company": "Unknown",
+                "budget": 3000
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Call 'Child_Logger_Workflow'",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "cb8397b9-4056-44c8-a4c0-537d685cfb5a",
+  "meta": {
+    "instanceId": "d616b48360b5719a7505c24eac9928e1975ad74a42c7e2fc4269b76e168acaa1"
+  },
+  "id": "JTOsR6hy3oFBPAps",
+  "tags": []
+}
